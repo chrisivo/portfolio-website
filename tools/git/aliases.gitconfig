@@ -1,0 +1,3 @@
+[alias]
+	release-sit = "!tools/git/release.sh sit"
+	release-prod = "!tools/git/release.sh prod"
