@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: In progress. Units A to F built; G and H not started
+Status: In progress. Live on `sit`; prod (G2 onwards) not started
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -783,3 +783,18 @@ The owner wants this done as soon as possible because of P2.
 - The old `chrisiveson-sst/` folder still exists on the owner's machine, holding only ignored files. It is hidden from git through `.git/info/exclude`.
 
 **G0 step 1:** done. The new site key is in `sst/infra/stages.ts`; Google accepts it for the apex, `sit` and `localhost`. G0 steps 2 to 4 are outstanding.
+
+### 2026-12-30: G0 and G1
+
+- **G0:** done. Both secrets exist and are filled in. A real token for the new site key verified against each stored reCAPTCHA secret.
+- **G1:** tag `sit-20261230-080545`, run 52708561637. **The first attempt failed** with a Lambda `ResourceConflictException` (409): SST made several permission changes to the new server function at once. It passed on re-running the failed job. It only arises when the function is first created, so **expect it might recur at G2**; the fix is `gh run rerun {id} --failed`.
+- **Outage estimate for G3:** the successful deploy job took 1m47s and the failed first one 4m38s, which included creating the CloudFront distribution.
+- **Settling time:** about 30 seconds after the deploy's cache invalidation, `/CV.pdf` returned one 503. 120 later requests all returned 200. The likely cause is CloudFront still spreading its settings (**unconfirmed**), so wait a few minutes after G3 before judging the site.
+
+| Test | Result |
+|---|---|
+| 1 Tag deploys `sit` | Pass, after the re-run above. No approval prompt; `noindex` present |
+| 2 Page parity | Pass at both widths and themes, apart from the timeline text wrapping. Both PDFs load. One console message, `requestStorageAccess: Permission denied`, comes from Google's reCAPTCHA frame. Navigation links were not clicked |
+| 3 Contact form | Success toast, and no secret, message or token in the server log. **Awaiting the owner's confirmation that the email arrived** |
+| 4 Failure is reported | Passed at the server action (see the entry above); the toast itself was not checked in a browser |
+| 5 Caching, runtime, drift | Pass. Second request is a CloudFront hit; all functions run `nodejs24.x`. `sst diff` lists only build output, which differs between a Mac and CI |
