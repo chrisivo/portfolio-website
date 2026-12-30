@@ -1,0 +1,92 @@
+name: deploy
+
+# Tags come from `git release-sit` / `git release-prod` (tools/git/release.sh):
+# sit-YYYYMMDD-HHMMSS deploys sit, release-YYYYMMDD-HHMMSS deploys prod.
+on:
+  push:
+    tags: ["sit-*", "release-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      stage: ${{ steps.stage.outputs.stage }}
+    steps:
+      - name: Determine stage from tag
+        id: stage
+        run: |
+          case "$GITHUB_REF_NAME" in
+            sit-*)     echo "stage=sit"  >> "$GITHUB_OUTPUT" ;;
+            release-*) echo "stage=prod" >> "$GITHUB_OUTPUT" ;;
+            *)         echo "::error::Unrecognised tag: $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v7.0.1
+        if: steps.stage.outputs.stage == 'prod'
+        with:
+          fetch-depth: 0
+
+      # release.sh checks this too, but a tag can be pushed by hand.
+      - name: Prod tags must point at a commit on master
+        if: steps.stage.outputs.stage == 'prod'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on master."
+            exit 1
+          fi
+
+  deploy:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # `prod` waits here for the required reviewer. The AWS role trusts these environments only.
+    environment: ${{ needs.resolve.outputs.stage }}
+    concurrency:
+      group: deploy-${{ needs.resolve.outputs.stage }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: pnpm/action-setup@v6.1.0
+        with:
+          version: 10.33.2
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: "**/pnpm-lock.yaml"
+
+      - name: Install, lint and type-check the site
+        working-directory: NextJsSite
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm exec next typegen
+          pnpm exec tsc --noEmit
+
+      - name: Install SST
+        working-directory: sst
+        run: pnpm install --frozen-lockfile
+
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-2
+
+      # `sst deploy` also runs the Next.js build, through OpenNext.
+      - name: Deploy
+        working-directory: sst
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # Pulumi plugin lookups
+        run: pnpm sst deploy --stage ${{ needs.resolve.outputs.stage }}
+
+      - name: Show SST log on failure
+        if: failure()
+        run: tail -n 150 sst/.sst/log/sst.log || true
