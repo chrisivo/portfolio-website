@@ -662,8 +662,8 @@ Destructive. Start only after the owner accepts v4, with at least 48 hours of no
 - The unused, expired `www.chrisiveson.com` certificate in us-east-1, and any v2 certificate H3 leaves behind.
 - The SSM parameter `/sst/chrisiveson-sst/root/NextjsSite/ChrisIvesonNextJSSite/url`, if H3 leaves it.
 - Any `root-chrisiveson-sst-*` bucket, role or function that is left.
-- **Account-wide, so ask separately:** `SSTBootstrap` and its bucket in eu-west-2, the `DELETE_FAILED` `SSTBootstrap` in us-east-1, `/sst/bootstrap`, and `CDKToolkit`. No other v2 or CDK app stack was found in those two regions, but check the other regions and the owner's other projects first. H2 uses the `CDKToolkit` bucket, so it goes last.
-- **Keep:** `sst-asset-*`, `sst-state-*` and `/sst/passphrase/*`. They belong to SST v4 and are shared with the owner's other sites.
+- **Account-wide, so ask separately:** `SSTBootstrap` and its bucket in eu-west-2, the `DELETE_FAILED` `SSTBootstrap` record in us-east-1, and `CDKToolkit` with its bucket and container repository. Checked 2026-12-30 across all 17 enabled regions: the only app stacks left that use them are this site's three. The owner's other v2 and CDK projects have no stacks in this account now, but deploying one again would need the tooling bootstrapped again. Delete after H3 and H4, because H2 uses the `CDKToolkit` bucket and the three stacks' deletion uses its execution role. Both buckets need emptying first.
+- **Keep:** `sst-asset-*`, `sst-state-*`, `/sst/bootstrap` and `/sst/passphrase/*`. They belong to SST v4 and are shared with the owner's other sites. **`/sst/bootstrap` looks like v2 but holds v4's bucket names; deleting it would cut v4 off from its state.**
 
 **Verify:** list stacks, functions, roles, buckets, log groups, certificates, parameters, secrets and distributions again. Nothing named `root-chrisiveson-sst-*`, `chrisiveson-nextjs-site-secrets` or `ChrisIvesonPipeline*` remains.
 
