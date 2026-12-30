@@ -1,16 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-      },
-    ],
-  },
-  experimental: {
-    serverActions: true,
-  },
+  output: "standalone",
+  // OpenNext resolves paths from the folder holding pnpm-lock.yaml, which is this one.
+  outputFileTracingRoot: __dirname,
+  // Next 16 only serves the qualities listed here; intro.tsx and project.tsx use 95.
+  images: { qualities: [75, 95] },
 };
 
 module.exports = nextConfig;

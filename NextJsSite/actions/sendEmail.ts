@@ -57,7 +57,7 @@ export const sendEmail = async (formData: FormData, reCaptchaToken: string) => {
       from,
       to: toAddr,
       subject: "Message from contact form",
-      reply_to: senderEmail,
+      replyTo: senderEmail,
       react: React.createElement(ContactFormEmail, {
         message: message,
         senderEmail: senderEmail,
