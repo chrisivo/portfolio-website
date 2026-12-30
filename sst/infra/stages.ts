@@ -9,7 +9,7 @@ export interface StageConfig {
   noindex: boolean;
 }
 
-const RECAPTCHA_SITE_KEY = "[ new v3 site key from G0 ]";
+const RECAPTCHA_SITE_KEY = "6LcpP1QuAAAAAA2Hxsh54VbuWbI-8IhlqgUN4VGb";
 
 const STAGES: Record<string, StageConfig> = {
   sit: {

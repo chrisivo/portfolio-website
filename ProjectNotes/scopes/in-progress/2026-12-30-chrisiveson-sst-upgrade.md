@@ -782,4 +782,4 @@ The owner wants this done as soon as possible because of P2.
 - `@react-email/components` and `@react-email/tailwind` are marked unsupported on npm. They work; replacing them is a follow-up.
 - The old `chrisiveson-sst/` folder still exists on the owner's machine, holding only ignored files. It is hidden from git through `.git/info/exclude`.
 
-**Outstanding before G1:** the new reCAPTCHA site key in `sst/infra/stages.ts`.
+**G0 step 1:** done. The new site key is in `sst/infra/stages.ts`; Google accepts it for the apex, `sit` and `localhost`. G0 steps 2 to 4 are outstanding.
