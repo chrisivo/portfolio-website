@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: In progress. Live on `sit`; prod (G2 onwards) not started
+Status: In progress. Live on `sit` and prod; G5 and H (retiring v2) remain
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -829,3 +829,18 @@ The owner wants this done as soon as possible because of P2.
 - On the CloudFront address: page parity as on `sit`, no console errors, CV, image and caching work, analytics present, no `noindex`, 40 repeat requests all 200. The function uses the `prod` secret. v2 stayed untouched.
 - Not testable until G3: the contact form (reCAPTCHA only accepts the real domains) and the `www` redirect.
 - **G3 downtime estimate raised to 5 to 10 minutes**, because it also issues certificates and creates the redirect distribution.
+
+### 2026-12-30: G3, domain switched
+
+- Tag `release-20261230-085536`, run 52716107294. **Offline from 09:28 to 09:46 UTC (about 17 minutes)**: about 13 waiting for approval, 2 deploying, and 2 fixing the problem below.
+- **First attempt failed.** It was approved before the v2 aliases were removed, so CloudFront refused with `CNAMEAlreadyExists`. The live site was unaffected.
+- **The second attempt reported success but left the apex domain off the distribution.** SST had saved the refused change as if it had been applied, so it saw nothing to do, while still moving DNS. Fixed by setting the recorded alias and certificate on `E2C51WVP74KOVV` with `aws cloudfront update-distribution`. **Lesson: after a failed CloudFront update, compare the real distribution with SST's state before trusting a re-run.**
+- `sst diff` still lists the certificate settings on that distribution, with the values AWS already has. The next prod deploy should clear it; check that it does.
+
+| Test | Result |
+|---|---|
+| 6 Live domain | Pass. Valid certificate, 60 repeat requests all 200, analytics present, no `noindex`, no layout or image errors. Only the known reCAPTCHA console message |
+| 7 `www` redirect | Pass against the new distribution: 301 to the apex, path kept, query string dropped. Public resolvers return the new address. The test Mac briefly cached a "not found" answer from the record swap |
+| 8 Contact form | Pass. The message reached the owner's inbox within seconds |
+
+The owner has agreed that all v2 and CDK tooling can go, including the account-wide items in H4a.
