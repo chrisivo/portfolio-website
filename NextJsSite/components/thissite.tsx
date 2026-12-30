@@ -45,7 +45,7 @@ export default function ThisSite() {
         . The code for which can be found{" "}
         <a
           className="underline"
-          href="https://github.com/chrisivo/portfolio-website/tree/master/chrisiveson-sst"
+          href="https://github.com/chrisivo/portfolio-website/tree/master/sst"
         >
           in the SST subdirectory
         </a>{" "}

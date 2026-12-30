@@ -3,73 +3,64 @@
 import React from "react";
 import { Resend } from "resend";
 import { validateString, getErrorMessage } from "@/lib/utils";
+import { getSiteSecrets } from "@/lib/site-secrets";
 import ContactFormEmail from "@/email/contact-form-email";
-import getAwsSecrets from "./getAwsSecrets";
 
-export const sendEmail = async (formData: FormData, reCaptchaToken: string) => {
-  const siteSecrets = await getAwsSecrets();
+const SEND_FAILED = "Your message could not be sent. Please try again later.";
 
-  const resend = new Resend(siteSecrets?.resendToken);
-  const fromAddr = siteSecrets?.mailFromAddr || "";
-  const toAddr = siteSecrets?.mailToAddr || "";
-
+export const sendEmail = async (
+  formData: FormData,
+  reCaptchaToken: string,
+): Promise<{ error?: string }> => {
   const senderEmail = formData.get("senderEmail");
   const message = formData.get("message");
 
   // simple server-side validation
   if (!validateString(senderEmail, 500)) {
-    return {
-      error: "Invalid sender email",
-    };
+    return { error: "Invalid sender email" };
   }
 
   if (!validateString(message, 5000)) {
-    return {
-      error: "Invalid message",
-    };
+    return { error: "Invalid message" };
   }
 
-  const from = `Contact Form <${fromAddr}>`;
-  const secretKey = siteSecrets?.recaptchaSecretKey || "";
-
-  console.log(
-    "validating recaptcha with secretKey",
-    secretKey,
-    "token",
-    reCaptchaToken,
-  );
-
-  const response = await fetch(
-    `https://www.google.com/recaptcha/api/siteverify?secret=${secretKey}&response=${reCaptchaToken}`,
-  );
-
-  const body = await response.text();
-
-  if (!JSON.parse(body)["success"]) {
-    return {
-      error: "Invalid reCaptcha response",
-    };
-  }
-
-  let data;
   try {
-    data = await resend.emails.send({
-      from,
-      to: toAddr,
+    const secrets = await getSiteSecrets();
+
+    // POST body, so the secret never appears in a URL. Never log it or the token.
+    const verification = await fetch(
+      "https://www.google.com/recaptcha/api/siteverify",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          secret: secrets.recaptchaSecretKey,
+          response: reCaptchaToken,
+        }),
+      },
+    );
+    const { success } = (await verification.json()) as { success: boolean };
+
+    if (!success) {
+      return { error: "Invalid reCaptcha response" };
+    }
+
+    // Resend reports API failures in `error` rather than throwing.
+    const { error } = await new Resend(secrets.resendToken).emails.send({
+      from: `Contact Form <${secrets.mailFromAddr}>`,
+      to: secrets.mailToAddr,
       subject: "Message from contact form",
       replyTo: senderEmail,
-      react: React.createElement(ContactFormEmail, {
-        message: message,
-        senderEmail: senderEmail,
-      }),
+      react: React.createElement(ContactFormEmail, { message, senderEmail }),
     });
-  } catch (error: unknown) {
-    return {
-      error: getErrorMessage(error),
-    };
-  }
 
-  return {
-    data,
-  };
+    if (error) {
+      console.error("Resend rejected the message:", error.name);
+      return { error: SEND_FAILED };
+    }
+
+    return {};
+  } catch (error: unknown) {
+    console.error("Contact form failed:", getErrorMessage(error));
+    return { error: SEND_FAILED };
+  }
 };
