@@ -794,7 +794,9 @@ The owner wants this done as soon as possible because of P2.
 | Test | Result |
 |---|---|
 | 1 Tag deploys `sit` | Pass, after the re-run above. No approval prompt; `noindex` present |
-| 2 Page parity | Pass at both widths and themes, apart from the timeline text wrapping. Both PDFs load. One console message, `requestStorageAccess: Permission denied`, comes from Google's reCAPTCHA frame. Navigation links were not clicked |
-| 3 Contact form | Success toast, and no secret, message or token in the server log. **Awaiting the owner's confirmation that the email arrived** |
+| 2 Page parity | Pass at both widths and themes, apart from the timeline text wrapping. The CV PDF loads; `public/CV.pdf` is an empty file in the repo and on the old site too. One console message, `requestStorageAccess: Permission denied`, comes from Google's reCAPTCHA frame. Navigation links were not clicked |
+| 3 Contact form | Success toast, and no secret, message or token in the server log. The email arrived in the owner's inbox within seconds (see below) |
 | 4 Failure is reported | Passed at the server action (see the entry above); the toast itself was not checked in a browser |
 | 5 Caching, runtime, drift | Pass. Second request is a CloudFront hit; all functions run `nodejs24.x`. `sst diff` lists only build output, which differs between a Mac and CI |
+
+**Contact form delivery.** The first two test emails never arrived. The site was working: Resend had suppressed the destination address, and accepts messages to a suppressed address without returning an error. The owner made the address deliverable and removed the suppression, and the next test arrived. The old site used the same address, so earlier enquiries may have been lost. The site cannot detect this, so check delivery with a real message after G3 (Test 8).
