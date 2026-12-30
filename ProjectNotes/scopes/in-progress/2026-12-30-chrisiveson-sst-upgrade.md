@@ -656,6 +656,17 @@ Destructive. Start only after the owner accepts v4, with at least 48 hours of no
 - Delete every log group under `/sst/lambda/root-chrisiveson-sst-` and `/aws/lambda/root-chrisiveson-sst-`. List them first. This removes the logged reCAPTCHA secrets (P1).
 - **Owner step:** delete the old reCAPTCHA key in Google's console. Revoke the GitHub token held in `chrisivo-github-token`, then delete that secret once nothing else is found to use it.
 
+**H4a. Leftovers outside the three stacks.** Added 2026-12-30 after the owner asked for AWS to hold nothing from SST v2 for this site. Look at each before deleting it.
+
+- The five `/aws/codebuild/ChrisIvesonPipelineBuildDep-*` log groups.
+- The unused, expired `www.chrisiveson.com` certificate in us-east-1, and any v2 certificate H3 leaves behind.
+- The SSM parameter `/sst/chrisiveson-sst/root/NextjsSite/ChrisIvesonNextJSSite/url`, if H3 leaves it.
+- Any `root-chrisiveson-sst-*` bucket, role or function that is left.
+- **Account-wide, so ask separately:** `SSTBootstrap` and its bucket in eu-west-2, the `DELETE_FAILED` `SSTBootstrap` in us-east-1, `/sst/bootstrap`, and `CDKToolkit`. No other v2 or CDK app stack was found in those two regions, but check the other regions and the owner's other projects first. H2 uses the `CDKToolkit` bucket, so it goes last.
+- **Keep:** `sst-asset-*`, `sst-state-*` and `/sst/passphrase/*`. They belong to SST v4 and are shared with the owner's other sites.
+
+**Verify:** list stacks, functions, roles, buckets, log groups, certificates, parameters, secrets and distributions again. Nothing named `root-chrisiveson-sst-*`, `chrisiveson-nextjs-site-secrets` or `ChrisIvesonPipeline*` remains.
+
 **H5. Repo tidy-up.** Delete `sst/scripts/v2-aliases.sh`.
 
 ---
@@ -811,3 +822,10 @@ The owner wants this done as soon as possible because of P2.
 | 5 Caching, runtime, drift | Pass. Second request is a CloudFront hit; all functions run `nodejs24.x`. `sst diff` lists only build output, which differs between a Mac and CI |
 
 **Contact form delivery.** The first two test emails never arrived. The site was working: Resend had suppressed the destination address, and accepts messages to a suppressed address without returning an error. The owner made the address deliverable and removed the suppression, and the next test arrived. The old site used the same address, so earlier enquiries may have been lost. The site cannot detect this, so check delivery with a real message after G3 (Test 8).
+
+### 2026-12-30: G2
+
+- Tag `release-20261230-083133`, run 52712451845: passed first time, deploy job 3m51s. The approval gate held the job until the owner approved it.
+- On the CloudFront address: page parity as on `sit`, no console errors, CV, image and caching work, analytics present, no `noindex`, 40 repeat requests all 200. The function uses the `prod` secret. v2 stayed untouched.
+- Not testable until G3: the contact form (reCAPTCHA only accepts the real domains) and the `www` redirect.
+- **G3 downtime estimate raised to 5 to 10 minutes**, because it also issues certificates and creates the redirect distribution.
