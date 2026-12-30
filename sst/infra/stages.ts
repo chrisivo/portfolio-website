@@ -20,7 +20,7 @@ const STAGES: Record<string, StageConfig> = {
     noindex: true,
   },
   prod: {
-    domain: null, // set to "chrisiveson.com" at cut-over (G3)
+    domain: "chrisiveson.com",
     redirects: ["www.chrisiveson.com"],
     recaptchaSiteKey: RECAPTCHA_SITE_KEY,
     gaId: "G-RGYW8M2KTR",
