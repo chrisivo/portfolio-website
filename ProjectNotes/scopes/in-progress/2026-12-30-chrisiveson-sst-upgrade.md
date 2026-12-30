@@ -613,6 +613,17 @@ Steps:
 3. When both v2 distributions show no aliases, **owner step:** approve the waiting deploy. It issues the certificates, attaches the domain, creates the `www` redirect and repoints DNS.
 4. Run acceptance tests 6 to 8.
 
+### G5. Move prod approval to a GitHub issue (after G3 passes)
+
+Owner decision, 2026-12-30. Replaces D8's approval button with ur-i.am's method.
+
+1. Turn on Issues for the repository.
+2. In `deploy.yml`, add an `approve` job between `resolve` and `deploy`, copied from `../ur-i.am/.github/workflows/build-deploy-uriam.yaml`: `trstringer/manual-approval@v1.13.1`, approver `${{ github.repository_owner }}`, `issues: write`, 60-minute timeout, prod only. `deploy` then needs `[resolve, approve]` and runs when `approve` succeeded or was skipped.
+3. Remove the required reviewer from the `prod` environment, and from `create_environment prod` in `create-github-deploy-role.sh`. **Keep the environment and its `release-*` rule**, because the AWS role trusts them.
+4. Update `CLAUDE.md` and the message in `release.sh`.
+
+Do step 3 only once step 2 is on `master`, so prod is never without approval. **Verify** with a real release: `deny` stops it, and `approve` deploys it.
+
 ### G4. Rollback (until unit H starts)
 
 1. Release the domain from v4: revert the `domain` commit and run `git release-prod`. If CI is what failed, remove the aliases from the v4 distributions by hand instead.
