@@ -1,30 +1,16 @@
-[![Watch tutorial here](https://img.youtube.com/vi/sUKptmUVIBM/0.jpg)](https://youtu.be/sUKptmUVIBM)
+# chrisiveson.com
 
-# [Watch video here](https://youtu.be/sUKptmUVIBM)
+My portfolio site, forked from [ByteGrad's portfolio-website](https://github.com/ByteGrad/portfolio-website) ([video tutorial](https://youtu.be/sUKptmUVIBM)). Built with Next.js, React, Tailwind CSS, Framer Motion, React Email and Resend, and hosted on AWS with [SST](https://sst.dev).
 
-## What you will learn
+## Running locally
 
-- Latest Next.js 13 features
-- Next.js App Router
-- Next.js Server Actions
-- Client & Server Components
-- TypeScript (Beginner & Intermediate)
-- Tailwind CSS
-- Context API
-- Advanced Animations with Framer Motion
-- React.Email & Resend
-- Custom React hooks
-- Fresh, modern UI design
-- Light & Dark mode
-- Responsive website
+1. `pnpm install`
+2. Create `.env` with:
+   - `SITE_SECRETS_ARN` and `SITE_SECRETS_REGION`: the AWS Secrets Manager secret used by the contact form
+   - `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`: a reCAPTCHA v3 site key that allows `localhost`
+   - `NEXT_PUBLIC_GA_ID`: leave empty to send no analytics
+3. `pnpm dev`
 
-## Important
+The contact form needs AWS credentials that can read the secret. The rest of the site works without them.
 
-If you want to be a professional developer, you have to know the fundamentals like JavaScript and CSS really well. I highly recommend you go through my [Professional JavaScript](https://bytegrad.com/courses/professional-javascript) and [Professional CSS](https://bytegrad.com/courses/professional-css) courses.
-
-I'm close to releasing a complete React & Next.js course. Get on the email list to receive early-bird pricing: [link](https://email.bytegrad.com/).
-
-## Setup
-
-1. Add RESEND_API_KEY environment variable in .env.local
-2. In the send-email.ts action file, change the "to" email to your own email
+Infrastructure and deployment are described in [`CLAUDE.md`](../CLAUDE.md).

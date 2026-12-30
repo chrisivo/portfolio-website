@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: Decisions confirmed, ready to implement
+Status: In progress. Units A to F built; G and H not started
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -60,7 +60,7 @@ v4 is built and proven beside v2, so the live site is only interrupted while the
 |---|---|---|---|
 | `sst` | ^2.39.6 | **4.17.2**, exact | Latest on npm, and the version ur-i.am runs |
 | `next` | 13.4.8 | **16.5.3** | Latest |
-| OpenNext | bundled with SST v2 | **3.9.16**, pinned through `openNextVersion` | Proven in ur-i.am with SST 4.17.2 and Next 16.1.6. Its peer range `^16.1.5` admits 16.5.3, but that exact pairing is **unconfirmed** until G1. Fallback: 4.3.1, the latest, which supports Next `>=16.5.2` but is untested with SST 4.17.2 |
+| OpenNext | bundled with SST v2 | **4.3.1**, pinned through `openNextVersion` | Supports Next `>=16.5.2`, and its local build passes. 3.9.16 (ur-i.am's version) **fails** to bundle Next 16.5.3: it cannot resolve `@next/safe-image-optimization-*`. SST 4.17.2 deploying 4.3.1's output is **unconfirmed** until G1, though the output has the fields SST reads |
 | Node | 18 | **24** | SST v4 default |
 
 ---
@@ -408,7 +408,7 @@ export default $config({
 
     const site = new sst.aws.Nextjs("ChrisIvesonSite", {
       path: "../NextJsSite",
-      openNextVersion: "3.9.16",
+      openNextVersion: "4.3.1",
       dev: false,
       server: { runtime: "nodejs24.x", timeout: "20 seconds" },
       ...(config.domain
@@ -593,7 +593,7 @@ If the pinned pnpm in `package.json` and the `version` input conflict, remove th
 
 Push the scope branch and run `git release-sit`. Run acceptance tests 1 to 5. Note the deploy step's duration, which is the estimate for the outage.
 
-If OpenNext fails on the Next.js output, try `openNextVersion: "4.3.1"`. If that also fails, use Next `16.1.x` at its newest patch with 3.9.16, and check `pnpm audit` before accepting it.
+If SST cannot deploy OpenNext 4.3.1's output, use Next `16.1.x` at its newest patch with OpenNext 3.9.16, and check `pnpm audit` before accepting it.
 
 ### G2. Deploy `prod` without the domain
 
@@ -760,3 +760,26 @@ Destructive. Start only after the owner accepts v4, with at least 48 hours of no
 3. **Approval before each prod deploy**: yes (D8).
 
 The owner wants this done as soon as possible because of P2.
+
+---
+
+## Implementation Log
+
+### 2026-12-30: units A to F
+
+- **Agent:** main conversation (Claude).
+- **Branch:** `scope/chrisiveson-sst-upgrade`, local commits only. Nothing pushed or deployed.
+- **A:** done. `ChrisIvesonPipeline`'s `Build` transition is disabled.
+- **B, C:** lint, type check and build pass, and `/` is static. `pnpm audit --prod` reports nothing for `next`. It reports 6 advisories (2 high) in `domutils`, reached only through `@react-email/render`, which here renders our own fixed email template.
+- **Contact form:** four cases run against a local production build with Google and Resend stubbed: success, failed reCAPTCHA, Resend error and missing secret. Each returned the right result, and the reCAPTCHA token was never logged. This covers Test 4 at the server action, not the toast in the browser.
+- **Parity:** headless Chromium, local against live, at 1280 px and 390 px in both themes. Same sections, no broken images, no console errors. The timeline differs slightly because some text now wraps differently.
+- **D, E, F:** `sst/` type-checks, and the scripts pass a syntax check. **Not run:** `sst diff` (needs the G0 secrets), the AWS and GitHub scripts, and the workflow.
+
+**Differences from the plan**
+
+- OpenNext is 4.3.1, not 3.9.16 (see 1.3).
+- The deploy role also has an explicit deny on changing its own IAM role.
+- `@react-email/components` and `@react-email/tailwind` are marked unsupported on npm. They work; replacing them is a follow-up.
+- The old `chrisiveson-sst/` folder still exists on the owner's machine, holding only ignored files. It is hidden from git through `.git/info/exclude`.
+
+**Outstanding before G1:** the new reCAPTCHA site key in `sst/infra/stages.ts`.
