@@ -19,12 +19,11 @@ account=$(aws sts get-caller-identity --query Account --output text)
 provider_arn="arn:aws:iam::${account}:oidc-provider/${PROVIDER_HOST}"
 aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$provider_arn" >/dev/null
 
-owner_id=$(gh api "users/${OWNER}" --jq .id)
 
 create_environment() {
-  local env="$1" pattern="$2" reviewers="$3"
-  jq -n --argjson reviewers "$reviewers" '{
-    reviewers: $reviewers,
+  local env="$1" pattern="$2"
+  jq -n '{
+    reviewers: [],
     prevent_self_review: false,
     deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}
   }' | gh api -X PUT "repos/${REPO}/environments/${env}" --input - >/dev/null
@@ -38,8 +37,8 @@ create_environment() {
   echo "Environment ${env}: tags ${pattern}"
 }
 
-create_environment sit 'sit-*' '[]'
-create_environment prod 'release-*' "[{\"type\": \"User\", \"id\": ${owner_id}}]"
+create_environment sit 'sit-*'
+create_environment prod 'release-*' # approval is the `approve` job in deploy.yml
 
 # Ask GitHub for the subject prefix: repos on the immutable format include owner/repo ids.
 sub_prefix=$(gh api "repos/${REPO}/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty')

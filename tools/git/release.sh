@@ -6,7 +6,7 @@
 #   git config --local include.path ../tools/git/aliases.gitconfig
 #
 # sit  : any commit already pushed to origin.
-# prod : only a commit on origin/master; the run then waits for approval.
+# prod : only a commit on origin/master; the run then opens a GitHub issue and waits for approval.
 set -euo pipefail
 
 stage="${1:-}"
@@ -52,5 +52,5 @@ git push origin "$tag"
 echo "Tagged $(git log --oneline -1) as $tag."
 echo "Deploy: https://github.com/chrisivo/portfolio-website/actions"
 if [ "$stage" = "prod" ]; then
-  echo "Prod waits for your approval on that page."
+  echo "Prod waits for you to reply \"approve\" (or \"deny\") within 60 minutes: https://github.com/chrisivo/portfolio-website/issues"
 fi

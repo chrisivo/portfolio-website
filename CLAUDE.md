@@ -23,7 +23,7 @@ Planned work is written up in `ProjectNotes/scopes/` and moves through `pending/
 | Stage | Domain | Tag | Command |
 |---|---|---|---|
 | `sit` | `sit.chrisiveson.com` (noindex, no analytics) | `sit-YYYYMMDD-HHMMSS` | `git release-sit` (any pushed commit) |
-| `prod` | `chrisiveson.com`, with `www` redirecting to it | `release-YYYYMMDD-HHMMSS` | `git release-prod` (commits on `master`; waits for approval in GitHub) |
+| `prod` | `chrisiveson.com`, with `www` redirecting to it | `release-YYYYMMDD-HHMMSS` | `git release-prod` (commits on `master`; opens a GitHub issue and waits up to 60 minutes for the owner to reply `approve` or `deny`) |
 
 - Enable the aliases once per clone: `git config --local include.path ../tools/git/aliases.gitconfig`.
 - `sst.config.ts` refuses to deploy `prod` outside CI. Preview with `cd sst && pnpm diff:sit` or `pnpm diff:prod`.

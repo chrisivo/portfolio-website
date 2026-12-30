@@ -38,11 +38,33 @@ jobs:
             exit 1
           fi
 
-  deploy:
+  # Prod only. Opens an issue and waits for the owner to reply "approve" or "deny" (#chrisiveson-sst-upgrade G5).
+  approve:
     needs: resolve
+    if: needs.resolve.outputs.stage == 'prod'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # `prod` waits here for the required reviewer. The AWS role trusts these environments only.
+    permissions:
+      issues: write
+    steps:
+      - name: Wait for approval
+        uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
+        with:
+          secret: ${{ github.token }}
+          approvers: ${{ github.repository_owner }}
+          minimum-approvals: 1
+          issue-title: "Deploy ${{ github.ref_name }} to prod"
+          issue-body: "Reply **approve** to deploy `${{ github.sha }}` to prod, or **deny** to cancel. Expires after 60 minutes."
+          exclude-workflow-initiator-as-approver: false
+          fail-on-denial: true
+
+  deploy:
+    needs: [resolve, approve]
+    # `approve` is skipped for sit. Any other outcome except success stops the deploy.
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.approve.result == 'success' || (needs.approve.result == 'skipped' && needs.resolve.outputs.stage == 'sit')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The AWS role trusts these environments only.
     environment: ${{ needs.resolve.outputs.stage }}
     concurrency:
       group: deploy-${{ needs.resolve.outputs.stage }}
