@@ -36,5 +36,5 @@ export const getStageConfig = (stage: string): StageConfig => {
   return config;
 };
 
-// override: the apex and www records, and ACM's validation CNAMEs, already exist from v2.
+// override: the apex and www records, and ACM's validation CNAMEs, may outlive what created them.
 export const zoneDns = () => sst.aws.dns({ zone: HOSTED_ZONE_ID, override: true });

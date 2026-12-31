@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: In progress. Live on `sit` and prod; G5 and H (retiring v2) remain
+Status: In progress. v4 is live and v2 is deleted. Left: the `deny` test (G5), the owner's two steps in H4, and an independent review
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -76,7 +76,7 @@ v4 is built and proven beside v2, so the live site is only interrupted while the
 | D5 | **New secrets, `chrisiveson-site-secrets-{stage}`, owned outside SST** and only looked up by it. The old secret is left for v2 | Same rule as ur-i.am: a deploy or teardown can never erase hand-entered values. v2 can later be deleted without a special case for its secret |
 | D6 | **Create a new reCAPTCHA v3 key pair for v4** | P1: treat the old secret as exposed to anyone with log access. v2 keeps the old pair until it is retired, because it would log a new one too |
 | D7 | **The reCAPTCHA site key and GA ID become committed config** | Both are already public in the page source. The layout then needs no secret, so the page can be prerendered and cached (P5) |
-| D8 | **Approve prod with a GitHub Environment** (`prod`, required reviewer), not ur-i.am's approval issue | Required reviewers are free on public repos, and issues are disabled here. It also lets AWS trust the environment itself |
+| D8 | *(Replaced by G5.)* **Approve prod with a GitHub Environment** (`prod`, required reviewer), not ur-i.am's approval issue | Required reviewers are free on public repos, and issues are disabled here. It also lets AWS trust the environment itself |
 | D9 | **Prod does not require a prior `sit` deploy of the same commit**, unlike ur-i.am | Proportionate for a portfolio: a typo fix should not need two deploys. Prod must still be on `master` and approved |
 | D10 | **Delete the v2 stacks through CloudFormation**, not `sst remove` | Avoids having to make the 2024 toolchain run again, and lets the DNS records be retained first (H2) |
 | D11 | **Scrub the build environment from Pulumi state**, as ur-i.am does | SST copies the deployer's whole `process.env` into state in plain text. `sst.config.ts` must do this before creating the site |
@@ -844,3 +844,13 @@ The owner wants this done as soon as possible because of P2.
 | 8 Contact form | Pass. The message reached the owner's inbox within seconds |
 
 The owner has agreed that all v2 and CDK tooling can go, including the account-wide items in H4a.
+
+### 2026-12-31: G5 and H
+
+- **G5:** approval moved to a GitHub issue, with the action pinned to a commit because it guards prod on a public repo. Two releases on 2026-12-30 expired unanswered and did not deploy. `release-20261231-081526` deployed after the owner replied `approve`, and cleared the leftover difference on the distribution. **`deny` is not tested yet.** Do not re-run releases older than `cb07cf2`: their workflow has no approval job.
+- **The owner waived the 48-hour wait** in section 7. The new site had about 2,000 requests and no server errors in the first 22 hours; v2 had no recorded traffic.
+- **H1 to H4a:** all three v2 stacks deleted, plus the pipeline webhook, artifacts bucket, old logs, the expired certificate, both `SSTBootstrap` stacks, and `CDKToolkit` with its image repository and bucket (131 GB of generated build files). DNS records were identical before and after.
+- **H5:** `v2-aliases.sh` deleted. `create-stage-secrets.sh` no longer copies from the old secret.
+- **Kept on purpose:** two old sandbox roles named `root-…-HelloWorldApiCloudWatchRo-…`. They look like v2 leftovers, but **API Gateway uses them as its account-wide logging role** in eu-west-2 and us-east-1.
+- **Test 9:** passed. All 17 enabled regions searched and no v2 stack, function or log group remains. The live site, `www`, `sit`, CV and contact form work, and so do the owner's other two sites.
+- **Owner still to do:** delete the old reCAPTCHA key, and decide on the `chrisivo-github-token` secret and its token.
