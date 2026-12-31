@@ -36,6 +36,8 @@ export default $config({
     // Must run before the site is created: it only affects resources registered after it.
     const { scrubSiteBuildEnvironment } = await import("./infra/build-env-scrub");
     scrubSiteBuildEnvironment(Object.keys(environment));
+    const { applyRoleBoundary } = await import("./infra/role-boundary");
+    applyRoleBoundary();
 
     const site = new sst.aws.Nextjs("ChrisIvesonSite", {
       path: "../NextJsSite",

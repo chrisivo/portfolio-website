@@ -23,11 +23,11 @@ Planned work is written up in `ProjectNotes/scopes/` and moves through `pending/
 | Stage | Domain | Tag | Command |
 |---|---|---|---|
 | `sit` | `sit.chrisiveson.com` (noindex, no analytics) | `sit-YYYYMMDD-HHMMSS` | `git release-sit` (any pushed commit) |
-| `prod` | `chrisiveson.com`, with `www` redirecting to it | `release-YYYYMMDD-HHMMSS` | `git release-prod` (commits on `master`; opens a GitHub issue and waits up to 60 minutes for the owner to reply `approve` or `deny`) |
+| `prod` | `chrisiveson.com`, with `www` redirecting to it | `release-YYYYMMDD-HHMMSS` | `git release-prod` (commits on `master`; opens a GitHub issue and waits up to 6 hours for the owner to reply `approve` or `deny`) |
 
 - Enable the aliases once per clone: `git config --local include.path ../tools/git/aliases.gitconfig`.
 - `sst.config.ts` refuses to deploy `prod` outside CI. Preview with `cd sst && pnpm diff:sit` or `pnpm diff:prod`.
-- GitHub Actions signs in to AWS through OIDC with the role `chrisiveson-github-deploy`, created by `sst/scripts/create-github-deploy-role.sh`. The role trusts the GitHub environments `sit` and `prod`, not tags. Never add a `pull_request` trigger to the deploy workflow.
+- GitHub Actions signs in to AWS through OIDC with one role per stage, `chrisiveson-github-deploy-{stage}`, created by `sst/scripts/create-github-deploy-roles.sh`. Each trusts one GitHub environment (`sit`, or `production` for prod), not tags, and can only touch its own stage. A new kind of AWS resource, or a recreated CloudFront KeyValueStore or cache policy, needs that script updated or re-run first. Never add a `pull_request` trigger to the deploy workflow.
 
 ## Configuration
 
@@ -42,4 +42,5 @@ Planned work is written up in `ProjectNotes/scopes/` and moves through `pending/
 - `images.qualities` in `next.config.js`: Next 16 only serves the listed qualities, and two components use 95.
 - `override: true` in `zoneDns()`: certificate validation records outlive the certificates that made them, so a plain create can fail.
 - `scrubSiteBuildEnvironment`: without it, SST stores the deployer's whole environment in its state in plain text.
+- `applyRoleBoundary`: the deploy role can only create roles that carry the stage's permissions boundary.
 - The hosted zone is managed by hand. Never create or import it in SST.

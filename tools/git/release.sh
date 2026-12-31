@@ -52,5 +52,5 @@ git push origin "$tag"
 echo "Tagged $(git log --oneline -1) as $tag."
 echo "Deploy: https://github.com/chrisivo/portfolio-website/actions"
 if [ "$stage" = "prod" ]; then
-  echo "Prod waits for you to reply \"approve\" (or \"deny\") within 60 minutes: https://github.com/chrisivo/portfolio-website/issues"
+  echo "Prod waits for you to reply \"approve\" (or \"deny\") within 6 hours: https://github.com/chrisivo/portfolio-website/issues"
 fi
