@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-off, idempotent: lets GitHub Actions deploy this repo to AWS without stored keys (OIDC). Creates:
-#   1. GitHub environments: `sit` (sit-* tags only) and `prod` (release-* tags only, owner approval)
+#   1. GitHub environments: `sit` (sit-* tags only) and `prod` (release-* tags only)
 #   2. the IAM role `chrisiveson-github-deploy`, assumable only by jobs running in those environments
 #   3. the repository variable AWS_DEPLOY_ROLE_ARN read by .github/workflows/deploy.yml
 # Environments come first, so the role never trusts one that has no tag restriction.

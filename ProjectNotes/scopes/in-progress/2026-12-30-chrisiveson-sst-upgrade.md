@@ -854,3 +854,13 @@ The owner has agreed that all v2 and CDK tooling can go, including the account-w
 - **Kept on purpose:** the role `root-stackname-sandpit-si-HelloWorldApiCloudWatchRo-…`. It looks like a v2 leftover, but **API Gateway uses it as its account-wide logging role** in eu-west-2. The us-east-1 setting names a similar role that was already missing before this work.
 - **Test 9:** passed. All 17 enabled regions searched and no v2 stack, function or log group remains. The live site, `www`, `sit`, CV and contact form work, and so do the owner's other two sites.
 - **Owner still to do:** delete the old reCAPTCHA key, and decide on the `chrisivo-github-token` secret and its token.
+
+### 2026-12-31: independent review
+
+A fresh agent reviewed units A to H against the code, GitHub and AWS: the site meets the plan. It did not retest the contact form, or rebuild.
+
+- **Fixed:** all workflow actions pinned to commits, and the approval image to its digest; a malformed secret can no longer put a fragment of itself in the log; outside CI, `prod` now allows only `sst diff`; `.env*` ignored in every folder.
+- **Open, owner to decide:**
+  1. The approval lives only in the tagged commit's own workflow. Releasing a `master` commit older than `cb07cf2`, or re-running an old release, deploys prod unapproved.
+  2. The deploy role can create and assume a more powerful `chrisiveson-*` role, and `sit`, which needs no approval, shares it.
+- Test 6's note about `deploy` waiting on the environment, and the non-goal about keeping `CDKToolkit`, are superseded by G5 and H4a.

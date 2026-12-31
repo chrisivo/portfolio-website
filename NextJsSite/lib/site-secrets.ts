@@ -12,5 +12,10 @@ export const getSiteSecrets = async (): Promise<ISiteSecrets> => {
     throw new Error("Site secret has no string value");
   }
 
-  return JSON.parse(SecretString) as ISiteSecrets;
+  try {
+    return JSON.parse(SecretString) as ISiteSecrets;
+  } catch {
+    // JSON.parse quotes part of its input in the error, and the caller logs error messages.
+    throw new Error("Site secret is not valid JSON");
+  }
 };

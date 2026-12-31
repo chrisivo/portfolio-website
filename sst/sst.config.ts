@@ -14,11 +14,10 @@ export default $config({
     const { getStageConfig, zoneDns } = await import("./infra/stages");
     const config = getStageConfig($app.stage);
 
-    const mutates = ["deploy", "remove", "refresh"].includes($cli.command);
     const isRelease =
       process.env.GITHUB_ACTIONS === "true" &&
       process.env.GITHUB_REF_NAME?.startsWith("release-");
-    if ($app.stage === "prod" && mutates && !isRelease) {
+    if ($app.stage === "prod" && $cli.command !== "diff" && !isRelease) {
       throw new Error("prod is deployed only by CI from a release-* tag (git release-prod).");
     }
 
