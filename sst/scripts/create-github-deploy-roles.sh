@@ -10,8 +10,8 @@
 # The prod environment is not called `prod` on purpose: workflows older than the approval job name `prod`, and no
 # role trusts that name, so an old release cannot deploy unapproved.
 #
-# RE-RUN THIS if a deploy recreates the site's CloudFront KeyValueStore or cache policy. Those carry no stage tag,
-# so they are allowed by ID, looked up below. The symptom is AccessDenied on the new store or policy.
+# RE-RUN THIS if a deploy recreates the site's CloudFront KeyValueStore, cache policy or revalidation subscriber. Their
+# names hold no stage, so they are looked up below. The symptom is AccessDenied on the new one.
 #
 # Usage: sst/scripts/create-github-deploy-roles.sh   (needs admin AWS credentials and an authenticated `gh`)
 set -euo pipefail
@@ -31,6 +31,20 @@ bootstrap=$(aws ssm get-parameter --region "$REGION" --name /sst/bootstrap --que
 sub_prefix=$(gh api "repos/${REPO}/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty')
 sub_prefix=${sub_prefix:-"repo:${REPO}"}
 
+# The revalidation subscriber's name holds no stage, only a code that differs between stages. Find this stage's code by
+# tag. Before a stage's first deploy there is none, so all are allowed: re-run this script straight after that deploy.
+subscriber_name() { # <stage>
+  local base="ChrisIvesonSiteRevalidationEventsSubscriber" code
+  code=$(aws resourcegroupstaggingapi get-resources --region "$REGION" --resource-type-filters lambda:function \
+    --tag-filters Key=sst:app,Values=chrisiveson "Key=sst:stage,Values=$1" --output json |
+    jq -r --arg b "$base" '[.ResourceTagMappingList[].ResourceARN | capture($b + "(?<c>[A-Z][a-z]{5})Func") | .c] | unique | join(" ")')
+  case "$code" in
+    "") echo "$1: no subscriber found, allowing any. Re-run after the first deploy." >&2; echo "${base}*" ;;
+    *" "*) echo "$1: more than one subscriber found: $code" >&2; return 1 ;;
+    *) echo "${base}${code}*" ;;
+  esac
+}
+
 create_environment() { # <environment> <tag pattern>
   gh api -X PUT "repos/${REPO}/environments/$1" --input - >/dev/null <<<'{
     "reviewers": [], "prevent_self_review": false,
@@ -44,7 +58,8 @@ create_environment() { # <environment> <tag pattern>
 # SST shortens "chrisiveson-{stage}-" when a name is too long (chrisives-sit-, pro-), and drops it altogether for the
 # revalidation subscriber. The sst:app / sst:stage tags separate the stages there. "IfExists" lets a create through.
 boundary_policy() { # <stage> <name prefix for CloudFront functions> <DNS names, JSON>
-  local stores policies
+  local stores policies subscriber
+  subscriber=$(subscriber_name "$1")
   stores=$(aws cloudfront list-key-value-stores --output json | jq -c --arg s "$1" \
     '[.KeyValueStoreList.Items[]? | select(.Name | test("^chris.*-\($s)-ChrisIvesonSite")) | .ARN]')
   # Cache policy names hold no stage, so take this app's policies from the distribution serving the stage's domain.
@@ -54,9 +69,9 @@ boundary_policy() { # <stage> <name prefix for CloudFront functions> <DNS names,
     '[.DistributionList.Items[]? | select(.Aliases.Items // [] | index($dns[0])) | .. | .CachePolicyId? // empty]
       | unique | map(select(. as $id | $ours | index($id)) | "arn:aws:cloudfront::\($a):cache-policy/\(.)")')
   jq -nc --arg a "$account" --arg r "$REGION" --arg s "$1" --arg fn "$2" --argjson dns "$3" --arg zone "$HOSTED_ZONE_ID" \
-    --argjson boot "$bootstrap" --argjson stores "$stores" --argjson policies "$policies" '
+    --arg subscriber "$subscriber" --argjson boot "$bootstrap" --argjson stores "$stores" --argjson policies "$policies" '
     {"aws:ResourceTag/sst:app": "chrisiveson", "aws:ResourceTag/sst:stage": $s} as $own
-    | ["chris*-\($s)-ChrisIvesonSite*", "ChrisIvesonSiteRevalidationEventsSubscriber*"] as $names
+    | ["chris*-\($s)-ChrisIvesonSite*", $subscriber] as $names
     | {Version: "2012-10-17", Statement: ([
       {Action: "lambda:*", Resource: ($names | map("arn:aws:lambda:\($r):\($a):function:" + .)),
         Condition: {StringEqualsIfExists: $own}},
@@ -95,9 +110,11 @@ boundary_policy() { # <stage> <name prefix for CloudFront functions> <DNS names,
 
 # Only roles that carry this stage's boundary can be created or given permissions, and the boundary cannot be removed.
 iam_policy() { # <stage> <boundary ARN>
-  jq -nc --arg a "$account" --arg s "$1" --arg boundary "$2" '
+  local subscriber
+  subscriber=$(subscriber_name "$1")
+  jq -nc --arg a "$account" --arg s "$1" --arg boundary "$2" --arg subscriber "$subscriber" '
     {"aws:ResourceTag/sst:app": "chrisiveson", "aws:ResourceTag/sst:stage": $s} as $own
-    | ["chris*-\($s)-ChrisIvesonSite*", "ChrisIvesonSiteRevalidationEventsSubscriber*"]
+    | ["chris*-\($s)-ChrisIvesonSite*", $subscriber]
     | map("arn:aws:iam::\($a):role/" + .) as $roles
     | {Version: "2012-10-17", Statement: ([
       {Action: ["iam:Get*", "iam:List*"], Resource: $roles},
