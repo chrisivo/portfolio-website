@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: In progress. All units done and tested; waiting for the review of the per-stage deploy roles
+Status: Completed 2026-12-31. Two optional owner clean-ups remain: the old reCAPTCHA key and `chrisivo-github-token`
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -873,3 +873,14 @@ A fresh agent reviewed units A to H against the code, GitHub and AWS: the site m
 - **First `sit` deploy failed**: deletes in the shared `sst-asset` bucket were missing, because CloudTrail does not log object calls. Fixed and re-run.
 - **G5 finished.** `release-20261231-093838`: the owner replied `deny`; the approval failed and `deploy` was skipped. `release-20261231-093909`: `approve`; deployed. Afterwards the live site, `www`, images, CV and contact form all worked, with no errors in the server log.
 - **Accepted limits:** someone with push access could still remove the approval job from a new release's workflow. Both stages can write this site's code archives in `sst-asset`.
+
+### 2026-12-31: second review, of the deploy roles
+
+The same independent reviewer confirmed the first review's findings are fixed and that neither role can raise its own access.
+
+- **Fixed:** `sit` could pass, remap or clear the logs of prod's revalidation subscriber, whose name holds no stage. Each role is now limited to its own subscriber's exact name. 38 simulated actions gave the intended results, and a `sit` deploy passed afterwards.
+- **Accepted limits,** all needing push access to the repository:
+  - `sit` could replace a prod code archive in `sst-asset` between its upload and use, which would put its code in prod. Inferred, not tested.
+  - Either role could tag an untagged certificate or distribution as its own and then delete it. AWS refuses to delete a certificate in use. All distributions are tagged.
+  - Both roles can read the configuration of every CloudFront distribution in the account.
+- Sections above that name `create-github-deploy-role.sh` or the `prod` environment are history; the log supersedes them.
