@@ -851,6 +851,6 @@ The owner has agreed that all v2 and CDK tooling can go, including the account-w
 - **The owner waived the 48-hour wait** in section 7. The new site had about 2,000 requests and no server errors in the first 22 hours; v2 had no recorded traffic.
 - **H1 to H4a:** all three v2 stacks deleted, plus the pipeline webhook, artifacts bucket, old logs, the expired certificate, both `SSTBootstrap` stacks, and `CDKToolkit` with its image repository and bucket (131 GB of generated build files). DNS records were identical before and after.
 - **H5:** `v2-aliases.sh` deleted. `create-stage-secrets.sh` no longer copies from the old secret.
-- **Kept on purpose:** two old sandbox roles named `root-…-HelloWorldApiCloudWatchRo-…`. They look like v2 leftovers, but **API Gateway uses them as its account-wide logging role** in eu-west-2 and us-east-1.
+- **Kept on purpose:** the role `root-stackname-sandpit-si-HelloWorldApiCloudWatchRo-…`. It looks like a v2 leftover, but **API Gateway uses it as its account-wide logging role** in eu-west-2. The us-east-1 setting names a similar role that was already missing before this work.
 - **Test 9:** passed. All 17 enabled regions searched and no v2 stack, function or log group remains. The live site, `www`, `sit`, CV and contact form work, and so do the owner's other two sites.
 - **Owner still to do:** delete the old reCAPTCHA key, and decide on the `chrisivo-github-token` secret and its token.
