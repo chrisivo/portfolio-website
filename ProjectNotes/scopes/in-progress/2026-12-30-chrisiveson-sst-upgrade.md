@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: In progress. v4 is live and v2 is deleted. Left: the `deny` test (G5), the owner's two steps in H4, and an independent review
+Status: In progress. All units done and tested; waiting for the review of the per-stage deploy roles
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -864,3 +864,12 @@ A fresh agent reviewed units A to H against the code, GitHub and AWS: the site m
   1. The approval lives only in the tagged commit's own workflow. Releasing a `master` commit older than `cb07cf2`, or re-running an old release, deploys prod unapproved.
   2. The deploy role can create and assume a more powerful `chrisiveson-*` role, and `sit`, which needs no approval, shares it.
 - Test 6's note about `deploy` waiting on the environment, and the non-goal about keeping `CDKToolkit`, are superseded by G5 and H4a.
+
+### 2026-12-31: the two open review points
+
+- **Per-stage deploy roles.** `chrisiveson-github-deploy-sit` and `-prod` replace the shared role, which is deleted with its repository variable. Each may only touch its own stage's resources, and may only create roles that carry the boundary policy `chrisiveson-boundary-{stage}`. 29 simulated actions gave the intended results.
+- **Prod's GitHub environment is now `production`**; `prod` is deleted. Workflows older than the approval job ask for `prod`, which no role trusts, so an old release or re-run can no longer reach AWS. This replaces the earlier warning about re-runs.
+- **Approval window** raised from 60 minutes to 6 hours, after two pairs of releases expired unanswered.
+- **First `sit` deploy failed**: deletes in the shared `sst-asset` bucket were missing, because CloudTrail does not log object calls. Fixed and re-run.
+- **G5 finished.** `release-20261231-093838`: the owner replied `deny`; the approval failed and `deploy` was skipped. `release-20261231-093909`: `approve`; deployed. Afterwards the live site, `www`, images, CV and contact form all worked, with no errors in the server log.
+- **Accepted limits:** someone with push access could still remove the approval job from a new release's workflow. Both stages can write this site's code archives in `sst-asset`.
