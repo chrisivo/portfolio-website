@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 Hashtag: #chrisiveson-sst-upgrade
-Status: Completed 2026-12-31. Two optional owner clean-ups remain: the old reCAPTCHA key and `chrisivo-github-token`
+Status: Completed 2026-12-31. The last two clean-ups, the old reCAPTCHA key and `chrisivo-github-token`, were closed 2027-01-01
 
 > **Implementation standard.** Written so that a Sonnet-class engineer agent can implement it without further investigation. If a cited line has moved, find the named symbol; the design does not change. Anything not confirmed while scoping is marked **unconfirmed**.
 >
@@ -654,7 +654,7 @@ Destructive. Start only after the owner accepts v4, with at least 48 hours of no
 
 - Confirm both new secrets have no placeholders and that the contact form works. Then delete `root-chrisiveson-sst-SecretsStack`, which deletes the old secret.
 - Delete every log group under `/sst/lambda/root-chrisiveson-sst-` and `/aws/lambda/root-chrisiveson-sst-`. List them first. This removes the logged reCAPTCHA secrets (P1).
-- **Owner step:** delete the old reCAPTCHA key in Google's console. Revoke the GitHub token held in `chrisivo-github-token`, then delete that secret once nothing else is found to use it.
+- **Owner step (closed 2027-01-01, see the log):** delete the old reCAPTCHA key in Google's console. Revoke the GitHub token held in `chrisivo-github-token`, then delete that secret once nothing else is found to use it.
 
 **H4a. Leftovers outside the three stacks.** Added 2026-12-30 after the owner asked for AWS to hold nothing from SST v2 for this site. Look at each before deleting it.
 
@@ -853,7 +853,9 @@ The owner has agreed that all v2 and CDK tooling can go, including the account-w
 - **H5:** `v2-aliases.sh` deleted. `create-stage-secrets.sh` no longer copies from the old secret.
 - **Kept on purpose:** the role `root-stackname-sandpit-si-HelloWorldApiCloudWatchRo-…`. It looks like a v2 leftover, but **API Gateway uses it as its account-wide logging role** in eu-west-2. The us-east-1 setting names a similar role that was already missing before this work.
 - **Test 9:** passed. All 17 enabled regions searched and no v2 stack, function or log group remains. The live site, `www`, `sit`, CV and contact form work, and so do the owner's other two sites.
-- **Owner still to do:** delete the old reCAPTCHA key, and decide on the `chrisivo-github-token` secret and its token.
+- **Closed 2027-01-01:**
+  - Old reCAPTCHA key: nothing to delete. Google now rejects it as an invalid site key, and it is in no active project that was checked.
+  - `chrisivo-github-token`: no matching token is listed on the repository owner's GitHub account, and CloudTrail's 90 days show no reads except CloudFormation's during the v2 removal. The secret is scheduled for deletion on 2027-01-31 and can be restored until then. Whether the stored token still worked was not tested.
 
 ### 2026-12-31: independent review
 
